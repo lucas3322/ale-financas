@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db.js";
+import { todayBR } from "./months.js";
 
 type Def = Pick<Prisma.CategoryCreateManyInput, "name" | "kind" | "color" | "icon">;
 
@@ -78,7 +79,7 @@ const STREAMING_SUBS: Omit<Def, "kind">[] = [
 
 export async function createGroupForUser(userId: string, name: string) {
   return prisma.$transaction(async (db) => {
-    const group = await db.group.create({ data: { name } });
+    const group = await db.group.create({ data: { name, initialBalanceMonth: todayBR().slice(0, 7) } });
     await db.membership.create({ data: { userId, groupId: group.id, role: "OWNER" } });
     await db.category.createMany({ data: DEFAULT_CATEGORIES.map((c) => ({ ...c, groupId: group.id })) });
     // Empréstimo de amigos/família (ex.: alguém que emprestou e vocês pagam em parcelas).

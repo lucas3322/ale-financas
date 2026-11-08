@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Crown, LogIn, Plus, Share2, Trash2, UserMinus } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Avatar, Empty, Field, Modal, MoneyInput, PageHeader, PageLoading, cx, useToast } from "../components/ui";
 import { api } from "../lib/api";
-import { INVITE_RE, formatInvite, money } from "../lib/format";
+import { INVITE_RE, formatInvite, money, monthLabel } from "../lib/format";
 import { useAction, useMe } from "../lib/queries";
 import { MAX_CENTS, useFormValidation, type Rules } from "../lib/validation";
 
@@ -95,7 +95,7 @@ function GroupSettings({ isOwner }: { isOwner: boolean }) {
             onChange={(e) => setF((s) => ({ ...s, name: e.target.value }))} />
         </Field>
         <Field label="Saldo inicial" error={v.error("initialBalanceCents")}
-          hint="Quanto vocês têm hoje guardado — a previsão parte daqui.">
+          hint={<>Quanto tinham na conta no começo de {g.initialBalanceMonth ? monthLabel(g.initialBalanceMonth) : "este mês"}. Mude o mês em <Link to="/app/saldo" className="font-semibold text-brand-600 hover:underline">Saldo real</Link>.</>}>
           <MoneyInput {...v.bind("initialBalanceCents")} value={f.initialBalanceCents}
             onChange={(c) => setF((s) => ({ ...s, initialBalanceCents: c }))} />
         </Field>

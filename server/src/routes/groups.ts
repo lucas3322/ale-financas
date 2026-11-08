@@ -76,7 +76,11 @@ export async function groupRoutes(app: FastifyInstance) {
 
     scoped.patch("/group", async (req) => {
       const body = z
-        .object({ name: z.string().trim().min(2).optional(), initialBalanceCents: z.number().int().optional() })
+        .object({
+          name: z.string().trim().min(2).optional(),
+          initialBalanceCents: z.number().int().min(-99_999_999_99).max(99_999_999_99).optional(),
+          initialBalanceMonth: z.string().regex(/^\d{4}-\d{2}$/, "Mês inválido").optional(),
+        })
         .parse(req.body);
       if (body.name !== undefined && req.ctx.role !== "OWNER") throw forbidden("Só o dono do grupo pode renomeá-lo");
       await prisma.group.update({ where: { id: req.ctx.groupId }, data: body });

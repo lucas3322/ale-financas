@@ -6,7 +6,7 @@ export type PercentBase = "PERSON_SALARY" | "PERSON_INCOME" | "GROUP_SALARY" | "
 
 export interface Me {
   user: { id: string; name: string; email: string };
-  activeGroup: { id: string; name: string; role: "OWNER" | "MEMBER"; initialBalanceCents: number } | null;
+  activeGroup: { id: string; name: string; role: "OWNER" | "MEMBER"; initialBalanceCents: number; initialBalanceMonth: string | null } | null;
   groups: { id: string; name: string; role: string }[];
   members: { id: string; name: string; email: string; role: "OWNER" | "MEMBER" }[];
 }

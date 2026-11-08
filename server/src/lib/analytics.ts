@@ -238,18 +238,18 @@ function aggregate(occs: Occurrence[], spec: QuerySpec, data: GroupData, from: n
   };
 }
 
-export async function runQuery(groupId: string, spec: QuerySpec, selectedMonth: string | undefined, initialBalance: number, data?: GroupData) {
+export async function runQuery(groupId: string, spec: QuerySpec, selectedMonth: string | undefined, openingAt: (monthIdx: number) => number, data?: GroupData) {
   const selectedIdx = selectedMonth ? parseMonth(selectedMonth) : currentMonthIdx();
   const [from, to] = resolveRange(spec.range, selectedIdx);
   const d = data ?? (await loadGroup(groupId));
   const occs = occurrencesFor(d, from, to);
-  const main = aggregate(occs, spec, d, from, to, initialBalance);
+  const main = aggregate(occs, spec, d, from, to, spec.measure === "balance" ? openingAt(from) : 0);
 
   // Período anterior de mesmo tamanho, para o "vs. período anterior" dos KPIs.
   const len = to - from + 1;
   let previousTotal: number | null = null;
   if (spec.measure !== "balance") {
-    const prev = aggregate(occurrencesFor(d, from - len, from - 1), { ...spec, groupBy: "none", splitBy: "none" }, d, from - len, from - 1, initialBalance);
+    const prev = aggregate(occurrencesFor(d, from - len, from - 1), { ...spec, groupBy: "none", splitBy: "none" }, d, from - len, from - 1, 0);
     previousTotal = prev.total;
   }
 

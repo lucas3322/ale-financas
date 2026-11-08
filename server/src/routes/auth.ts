@@ -88,6 +88,7 @@ export async function authRoutes(app: FastifyInstance) {
             name: active.group.name,
             role: active.role,
             initialBalanceCents: active.group.initialBalanceCents,
+            initialBalanceMonth: active.group.initialBalanceMonth,
           }
         : null,
       groups: user.memberships.map((m) => ({ id: m.group.id, name: m.group.name, role: m.role })),

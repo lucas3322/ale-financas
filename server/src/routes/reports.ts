@@ -3,6 +3,7 @@ import { z } from "zod";
 import { loadGroup, occurrencesFor, serializeOcc, sumBy, type GroupData } from "../lib/data.js";
 import { prisma } from "../lib/db.js";
 import { cardUsage, isRealized, type Occurrence } from "../lib/engine.js";
+import { balanceTimeline, openingAt } from "../lib/balance.js";
 import { notFound } from "../lib/http.js";
 import { currentMonthIdx, formatMonth, parseMonth, todayBR } from "../lib/months.js";
 
@@ -76,7 +77,9 @@ export async function forecast(groupId: string, fromIdx: number, months: number,
   const occs = occurrencesFor(data, fromIdx, toIdx);
   const planned = includePlanned ? await plannedByMonth(groupId, fromIdx, toIdx) : new Map<number, number>();
 
-  let acc = group.initialBalanceCents;
+  // Parte do saldo real no começo do mês (realizado nos meses que já começaram), não de um valor solto.
+  const opening = openingAt(data, group, fromIdx);
+  let acc = opening;
   const rows = [];
   for (let m = fromIdx; m <= toIdx; m++) {
     const mo = occs.filter((o) => o.monthIdx === m);
@@ -95,10 +98,16 @@ export async function forecast(groupId: string, fromIdx: number, months: number,
       recurringCents: sumBy(mo, (o) => o.tx.type === "EXPENSE" && o.tx.recurrence !== "ONCE"),
     });
   }
-  return { initialBalanceCents: group.initialBalanceCents, rows };
+  return { initialBalanceCents: opening, rows };
 }
 
 export async function reportRoutes(app: FastifyInstance) {
+  /** Saldo real: quanto tem na conta hoje e quanto pode ter no fim do mês. */
+  app.get("/balance", async (req) => {
+    const [data, group] = await Promise.all([loadGroup(req.ctx.groupId), prisma.group.findUniqueOrThrow({ where: { id: req.ctx.groupId } })]);
+    return balanceTimeline(data, group);
+  });
+
   /** Todas as ocorrências de um mês (lista de lançamentos). */
   app.get<{ Params: { month: string } }>("/months/:month", async (req) => {
     const idx = parseMonth(monthStr.parse(req.params.month));

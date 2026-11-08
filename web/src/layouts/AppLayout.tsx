@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeftRight, ChevronsUpDown, CreditCard, LayoutDashboard, LogOut, PieChart, Plus, ShoppingBag, Tags, TrendingUp, Users,
+  ArrowLeftRight, ChevronsUpDown, CreditCard, Landmark, LayoutDashboard, LogOut, PieChart, Plus, ShoppingBag, Tags, TrendingUp, Users,
 } from "lucide-react";
 import { Suspense, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
@@ -20,6 +20,7 @@ const NAV = [
   { to: "/app/compras", label: "Lista de compras", icon: ShoppingBag },
   { to: "/app/categorias", label: "Categorias", icon: Tags },
   { to: "/app/grupo", label: "Grupo", icon: Users },
+  { to: "/app/saldo", label: "Saldo real", icon: Landmark },
 ];
 const MOBILE_NAV = [NAV[0], NAV[1], NAV[2], NAV[4]];
 
@@ -117,6 +118,7 @@ export default function AppLayout() {
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-brand-950/[0.05] bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
         <Logo />
         <div className="flex items-center gap-1">
+          <NavLink to="/app/saldo" className="btn-ghost !p-2" aria-label="Saldo real"><Landmark size={18} /></NavLink>
           <NavLink to="/app/cartoes" className="btn-ghost !p-2" aria-label="Cartões"><CreditCard size={18} /></NavLink>
           <NavLink to="/app/categorias" className="btn-ghost !p-2" aria-label="Categorias"><Tags size={18} /></NavLink>
           <NavLink to="/app/compras" className="btn-ghost !p-2" aria-label="Lista de compras"><ShoppingBag size={18} /></NavLink>

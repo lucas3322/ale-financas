@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { querySchema, runQuery } from "../lib/analytics.js";
+import { openingAt } from "../lib/balance.js";
 import { loadGroup } from "../lib/data.js";
 import { prisma } from "../lib/db.js";
 import { notFound } from "../lib/http.js";
@@ -67,11 +68,11 @@ export async function dashboardRoutes(app: FastifyInstance) {
       .parse(req.body);
     const [data, group] = await Promise.all([
       loadGroup(req.ctx.groupId),
-      prisma.group.findUniqueOrThrow({ where: { id: req.ctx.groupId }, select: { initialBalanceCents: true } }),
+      prisma.group.findUniqueOrThrow({ where: { id: req.ctx.groupId }, select: { initialBalanceCents: true, initialBalanceMonth: true } }),
     ]);
     const out: Record<string, Awaited<ReturnType<typeof runQuery>>> = {};
     for (const [key, spec] of Object.entries(body.queries)) {
-      out[key] = await runQuery(req.ctx.groupId, spec, body.month, group.initialBalanceCents, data);
+      out[key] = await runQuery(req.ctx.groupId, spec, body.month, (idx) => openingAt(data, group, idx), data);
     }
     return out;
   });

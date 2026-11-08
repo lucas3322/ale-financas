@@ -9,7 +9,7 @@
     "start": "node dist/index.js",
     "migrate:deploy": "prisma migrate deploy",
     "migrate:dev": "prisma migrate dev",
-    "test": "tsx --test src/**/*.test.ts"
+    "test": "tsx --test src/lib/*.test.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

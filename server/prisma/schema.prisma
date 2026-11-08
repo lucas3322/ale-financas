@@ -42,6 +42,8 @@ model Group {
   id                  String         @id @default(cuid())
   name                String
   initialBalanceCents Int            @default(0)
+  /// Mês ("YYYY-MM") em cujo COMEÇO o saldo inicial vale. O saldo real soma o realizado a partir daí.
+  initialBalanceMonth String?
   createdAt           DateTime       @default(now())
   members             Membership[]
   invites             Invite[]

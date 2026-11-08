@@ -17,6 +17,7 @@ const Cartoes = lazy(lazyImport(() => import("./pages/Cartoes")));
 const Compras = lazy(lazyImport(() => import("./pages/Compras")));
 const Previsao = lazy(lazyImport(() => import("./pages/Previsao")));
 const Dashboards = lazy(lazyImport(() => import("./pages/Dashboards")));
+const SaldoReal = lazy(lazyImport(() => import("./pages/SaldoReal")));
 const Categorias = lazy(lazyImport(() => import("./pages/Categorias")));
 const Grupo = lazy(lazyImport(() => import("./pages/Grupo")));
 
@@ -68,6 +69,7 @@ export default function App() {
         <Route path="compras" element={<Compras />} />
         <Route path="previsao" element={<Previsao />} />
         <Route path="dashboards" element={<Dashboards />} />
+        <Route path="saldo" element={<SaldoReal />} />
         <Route path="categorias" element={<Categorias />} />
         <Route path="grupo" element={<Grupo />} />
       </Route>
