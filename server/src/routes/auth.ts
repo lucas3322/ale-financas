@@ -26,11 +26,16 @@ const loginBody = z.object({
 
 const authRateLimit = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
 
+// Hash descartável p/ o login gastar o mesmo tempo exista ou não a conta
+// (sem isso, a diferença de tempo revela quais e-mails têm conta).
+const DUMMY_HASH = bcrypt.hashSync("senha-descartavel-para-tempo-constante", 10);
+
 export async function authRoutes(app: FastifyInstance) {
   app.post("/auth/register", authRateLimit, async (req, reply) => {
     const body = registerBody.parse(req.body);
     if (await prisma.user.findUnique({ where: { email: body.email } })) {
-      throw new HttpError(409, "Já existe uma conta com esse e-mail", "EMAIL_TAKEN");
+      // Mensagem genérica: não confirmar se o e-mail já tem conta.
+      throw new HttpError(409, "Não foi possível concluir o cadastro com esses dados. Tente entrar ou use outro e-mail.", "REGISTER_FAILED");
     }
     if (body.inviteToken) await assertInviteValid(body.inviteToken);
     const user = await prisma.user.create({
@@ -48,7 +53,8 @@ export async function authRoutes(app: FastifyInstance) {
   app.post("/auth/login", authRateLimit, async (req, reply) => {
     const body = loginBody.parse(req.body);
     const user = await prisma.user.findUnique({ where: { email: body.email } });
-    if (!user || !(await bcrypt.compare(body.password, user.passwordHash))) {
+    const passwordOk = await bcrypt.compare(body.password, user?.passwordHash ?? DUMMY_HASH);
+    if (!user || !passwordOk) {
       throw new HttpError(401, "E-mail ou senha incorretos", "BAD_CREDENTIALS");
     }
     await startSession(req, reply, user.id);

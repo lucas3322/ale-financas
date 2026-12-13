@@ -11,22 +11,22 @@ const monthStr = z.string().regex(/^\d{4}-\d{2}$/);
 
 const txBase = z.object({
   type: z.enum(["INCOME", "EXPENSE"]),
-  description: z.string().trim().min(1, "Informe uma descrição"),
-  categoryId: z.string().nullable().optional(),
-  personId: z.string().nullable().optional(),
+  description: z.string().trim().min(1, "Informe uma descrição").max(200, "Descrição muito longa"),
+  categoryId: z.string().max(100).nullable().optional(),
+  personId: z.string().max(100).nullable().optional(),
   amountMode: z.enum(["FIXED", "PERCENT"]).default("FIXED"),
-  amountCents: z.number().int().min(0).default(0),
+  amountCents: z.number().int().min(0).max(99_999_999_99).default(0),
   percentBp: z.number().int().min(1).max(100000).nullable().optional(),
   percentBase: z.enum(["PERSON_SALARY", "PERSON_INCOME", "GROUP_SALARY", "GROUP_INCOME", "TRANSACTION"]).nullable().optional(),
-  percentBaseTxId: z.string().nullable().optional(),
+  percentBaseTxId: z.string().max(100).nullable().optional(),
   paymentMethod: z.enum(["PIX", "BOLETO", "CARD", "DEBIT", "CASH", "TRANSFER"]).nullable().optional(),
-  cardId: z.string().nullable().optional(),
+  cardId: z.string().max(100).nullable().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   recurrence: z.enum(["ONCE", "MONTHLY", "INSTALLMENTS"]).default("ONCE"),
   totalMonths: z.number().int().min(1).max(600).nullable().optional(),
-  installmentStart: z.number().int().min(1).default(1),
+  installmentStart: z.number().int().min(1).max(600).default(1),
   isSalary: z.boolean().default(false),
-  notes: z.string().nullable().optional(),
+  notes: z.string().max(2000, "Observação muito longa").nullable().optional(),
 });
 
 type TxInput = z.infer<typeof txBase>;
@@ -210,10 +210,10 @@ export async function transactionRoutes(app: FastifyInstance) {
   app.put("/occurrences", async (req) => {
     const body = z
       .object({
-        transactionId: z.string(),
+        transactionId: z.string().max(100),
         month: monthStr,
         paid: z.boolean().optional(),
-        amountCents: z.number().int().min(0).nullable().optional(),
+        amountCents: z.number().int().min(0).max(99_999_999_99).nullable().optional(),
         skipped: z.boolean().optional(),
       })
       .parse(req.body);

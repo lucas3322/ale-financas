@@ -8,7 +8,7 @@ import { INVITE_RE, formatInvite, money, monthLabel } from "../lib/format";
 import { useAction, useMe } from "../lib/queries";
 import { MAX_CENTS, useFormValidation, type Rules } from "../lib/validation";
 
-type Invite = { id: string; token: string; expiresAt: string; createdAt: string };
+type Invite = { id: string; token: string | null; expiresAt: string; createdAt: string };
 function Section({ title, subtitle, children, actions }: { title: string; subtitle?: string; children: ReactNode; actions?: ReactNode }) {
   return (
     <section className="card p-5 sm:p-6">
@@ -180,9 +180,9 @@ function Members({ isOwner }: { isOwner: boolean }) {
 function Invites() {
   const invites = useQuery({ queryKey: ["invites"], queryFn: () => api.get<Invite[]>("/group/invites") });
   const { copy, copied } = useCopy();
-  const [fresh, setFresh] = useState<Invite | null>(null);
+  const [fresh, setFresh] = useState<(Invite & { token: string }) | null>(null);
 
-  const create = useAction(() => api.post<Invite>("/group/invites"), "Código gerado", (inv) => setFresh(inv));
+  const create = useAction(() => api.post<Invite>("/group/invites"), "Código gerado", (inv) => setFresh(inv as Invite & { token: string }));
   const revoke = useAction((id: string) => api.del(`/group/invites/${id}`), "Convite cancelado", () => setFresh(null));
 
   const link = (t: string) => `${location.origin}/cadastro?convite=${t}`;
@@ -228,12 +228,14 @@ function Invites() {
           <ul className="space-y-2">
             {invites.data.map((i) => (
               <li key={i.id} className="flex items-center gap-2 rounded-xl border border-brand-950/[0.08] px-3 py-2">
-                <span className="font-mono text-sm font-bold tracking-wider">{i.token}</span>
+                <span className="font-mono text-sm font-bold tracking-wider">{i.token ?? "Convite ativo"}</span>
                 <span className="flex-1 text-xs text-ink-faint">expira {new Date(i.expiresAt).toLocaleDateString("pt-BR")}</span>
-                <button className="btn-ghost !p-2" aria-label={`Copiar link do convite ${i.token}`} onClick={() => copy(link(i.token), "Link copiado")}>
-                  {copied === link(i.token) ? <Check size={15} /> : <Copy size={15} />}
-                </button>
-                <button className="btn-danger !p-2" aria-label={`Cancelar convite ${i.token}`} disabled={revoke.isPending}
+                {i.token && (
+                  <button className="btn-ghost !p-2" aria-label={`Copiar link do convite ${i.token}`} onClick={() => copy(link(i.token!), "Link copiado")}>
+                    {copied === link(i.token) ? <Check size={15} /> : <Copy size={15} />}
+                  </button>
+                )}
+                <button className="btn-danger !p-2" aria-label="Cancelar convite" disabled={revoke.isPending}
                   onClick={() => confirm("Cancelar este convite? O código deixa de funcionar.") && revoke.mutate(i.id)}>
                   <Trash2 size={15} />
                 </button>

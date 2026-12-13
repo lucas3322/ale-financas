@@ -16,7 +16,10 @@ services:
     build: .
     environment:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/nossocaixa?schema=public
-      JWT_SECRET: troque-isto-por-um-segredo-longo
+      # Só p/ rodar local. Em produção (Railway) defina um segredo próprio e
+      # aleatório nas variáveis do serviço — nunca reaproveite o daqui.
+      # Gere um com: openssl rand -base64 48
+      JWT_SECRET: ${JWT_SECRET:-dev-local-apenas-nao-use-em-producao}
       PORT: 3000
     ports: ["3000:3000"]
     depends_on:
