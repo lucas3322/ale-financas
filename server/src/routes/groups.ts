@@ -8,12 +8,12 @@ import { HttpError, forbidden } from "../lib/http.js";
 
 const INVITE_DAYS = 7;
 
-/** Token curto e fácil de digitar/ditar: ABCD-EFGH (sem caracteres ambíguos). */
+/** Token fácil de digitar/ditar: ABCD-EFGH-JKLM (12 chars, ~60 bits; sem caracteres ambíguos). */
 function makeToken() {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = randomBytes(8);
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 símbolos: byte % 32 não tem viés
+  const bytes = randomBytes(12);
   const chars = Array.from(bytes, (b) => alphabet[b % alphabet.length]);
-  return `${chars.slice(0, 4).join("")}-${chars.slice(4).join("")}`;
+  return [0, 4, 8].map((i) => chars.slice(i, i + 4).join("")).join("-");
 }
 
 export async function assertInviteValid(rawToken: string) {
@@ -47,9 +47,9 @@ export async function groupRoutes(app: FastifyInstance) {
   });
 
   // Rotas que só exigem login (não dependem do grupo ativo)
-  app.post("/groups/join", async (req) => {
+  app.post("/groups/join", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
     const userId = await userIdFrom(req);
-    const { token } = z.object({ token: z.string().min(4) }).parse(req.body);
+    const { token } = z.object({ token: z.string().trim().min(4).max(20) }).parse(req.body);
     await consumeInvite(userId, token);
     return { ok: true };
   });
