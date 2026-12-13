@@ -53,12 +53,13 @@ export const METHOD_LABEL: Record<PaymentMethod | "OTHER", string> = {
 
 export const firstName = (n: string) => n.split(" ")[0];
 
-export const INVITE_RE = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+/** Aceita o formato atual (ABCD-EFGH-JKLM) e o antigo (ABCD-EFGH), p/ convites já emitidos. */
+export const INVITE_RE = /^[A-Z0-9]{4}(-[A-Z0-9]{4}){1,2}$/;
 
-/** "abcd efgh" → "ABCD-EFGH" enquanto digita. */
+/** "abcd efgh jklm" → "ABCD-EFGH-JKLM" enquanto digita. */
 export function formatInvite(raw: string) {
-  const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
-  return clean.length > 4 ? `${clean.slice(0, 4)}-${clean.slice(4)}` : clean;
+  const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+  return clean.replace(/(.{4})(?=.)/g, "$1-");
 }
 
 /**
