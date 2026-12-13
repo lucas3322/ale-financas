@@ -57,7 +57,7 @@ export default function Grupo() {
           <Members isOwner={isOwner} />
         </div>
         <div className="space-y-5">
-          <Invites />
+          {isOwner && <Invites />}
           <MyGroups />
         </div>
       </div>

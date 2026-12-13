@@ -75,23 +75,23 @@ test("próximas faturas incluem recorrentes no cartão (mesmo valor que a fatura
   assert.equal(u.committedCents, 120000); // limite: só a compra que já aconteceu
 });
 
-test("dízimo do Lucas (caso real): empréstimo recebido não entra; dá para vincular a um salário específico", () => {
+test("dízimo percentual: empréstimo recebido não entra; dá para vincular a um salário específico", () => {
   const nov5 = new Date("2026-11-05T00:00:00Z");
-  const emprestimo = tx({ type: "INCOME", personId: "lucas", amountCents: 2500000, date: nov5, paymentMethod: null });
-  const sal5 = tx({ type: "INCOME", personId: "lucas", amountCents: 1150000, date: nov5, isSalary: true, paymentMethod: null });
-  const sal30 = tx({ type: "INCOME", personId: "lucas", amountCents: 1500000, date: new Date("2026-11-30T00:00:00Z"), isSalary: true, recurrence: "MONTHLY", paymentMethod: null });
-  const salAle = tx({ type: "INCOME", personId: "ale", amountCents: 125520, date: nov5, isSalary: true, paymentMethod: null });
-  const base = { personId: "lucas", amountMode: "PERCENT" as const, percentBp: 1000, date: nov5 };
+  const emprestimo = tx({ type: "INCOME", personId: "pessoa-a", amountCents: 2000000, date: nov5, paymentMethod: null });
+  const sal5 = tx({ type: "INCOME", personId: "pessoa-a", amountCents: 1000000, date: nov5, isSalary: true, paymentMethod: null });
+  const sal30 = tx({ type: "INCOME", personId: "pessoa-a", amountCents: 1000000, date: new Date("2026-11-30T00:00:00Z"), isSalary: true, recurrence: "MONTHLY", paymentMethod: null });
+  const salAle = tx({ type: "INCOME", personId: "pessoa-b", amountCents: 500000, date: nov5, isSalary: true, paymentMethod: null });
+  const base = { personId: "pessoa-a", amountMode: "PERCENT" as const, percentBp: 1000, date: nov5 };
   const todas = tx({ ...base, percentBase: "PERSON_INCOME" });
   const salarios = tx({ ...base, percentBase: "PERSON_SALARY" });
   const doDia5 = tx({ ...base, percentBase: "TRANSACTION", percentBaseTxId: sal5.id });
   const grupoSal = tx({ ...base, personId: null, percentBase: "GROUP_SALARY" });
   const occs = buildOccurrences([emprestimo, sal5, sal30, salAle, todas, salarios, doDia5, grupoSal], [], parseMonth("2026-11"), parseMonth("2026-11"));
   const v = (t: { id: string }) => occs.find((o) => o.transactionId === t.id)!.amountCents;
-  assert.equal(v(todas), 515000); // o bug relatado: 10% de 51.500 (com o empréstimo)
-  assert.equal(v(salarios), 265000); // 10% de 11.500 + 15.000
-  assert.equal(v(doDia5), 115000); // 10% só do salário do dia 5 = R$ 1.150
-  assert.equal(v(grupoSal), 277552); // salários do casal
+  assert.equal(v(todas), 400000); // 10% de todas as entradas (com o empréstimo)
+  assert.equal(v(salarios), 200000); // 10% dos dois salários
+  assert.equal(v(doDia5), 100000); // 10% só do salário do dia 5
+  assert.equal(v(grupoSal), 250000); // salários do grupo
 });
 
 test("percentual vinculado a uma entrada que não ocorre no mês dá zero (não inventa valor)", () => {
@@ -103,22 +103,22 @@ test("percentual vinculado a uma entrada que não ocorre no mês dá zero (não 
 
 test("dízimo vinculado ao salário acompanha o aumento feito com 'a partir deste mês'", () => {
   const d = new Date("2026-11-05T00:00:00Z");
-  const antigo = tx({ type: "INCOME", personId: "lucas", amountCents: 1150000, date: d, recurrence: "MONTHLY", totalMonths: 2, isSalary: true, paymentMethod: null });
+  const antigo = tx({ type: "INCOME", personId: "pessoa-a", amountCents: 1000000, date: d, recurrence: "MONTHLY", totalMonths: 2, isSalary: true, paymentMethod: null });
   const novo = tx({ type: "INCOME", personId: "lucas", amountCents: 2000000, date: new Date("2027-01-05T00:00:00Z"), recurrence: "MONTHLY", isSalary: true, paymentMethod: null, seriesId: antigo.id });
-  const diz = tx({ personId: "lucas", amountMode: "PERCENT", percentBp: 1000, percentBase: "TRANSACTION", percentBaseTxId: antigo.id, recurrence: "MONTHLY", date: d });
+  const diz = tx({ personId: "pessoa-a", amountMode: "PERCENT", percentBp: 1000, percentBase: "TRANSACTION", percentBaseTxId: antigo.id, recurrence: "MONTHLY", date: d });
   const occs = buildOccurrences([antigo, novo, diz], [], parseMonth("2026-11"), parseMonth("2027-02"));
-  assert.deepEqual(occs.filter((o) => o.transactionId === diz.id).map((o) => o.amountCents), [115000, 115000, 200000, 200000]);
+  assert.deepEqual(occs.filter((o) => o.transactionId === diz.id).map((o) => o.amountCents), [100000, 100000, 200000, 200000]);
 });
 
 test("dízimo acompanha o salário recebido: no mês atual só conta o que foi marcado", () => {
   const nov = parseMonth("2026-11");
-  const sal5 = tx({ type: "INCOME", personId: "lucas", amountCents: 1150000, date: new Date("2026-11-05T00:00:00Z"), isSalary: true, paymentMethod: null });
-  const sal30 = tx({ type: "INCOME", personId: "lucas", amountCents: 1500000, date: new Date("2026-11-30T00:00:00Z"), isSalary: true, recurrence: "MONTHLY", paymentMethod: null });
-  const diz = tx({ personId: "lucas", amountMode: "PERCENT", percentBp: 1000, percentBase: "PERSON_SALARY", recurrence: "MONTHLY", date: new Date("2026-11-05T00:00:00Z") });
+  const sal5 = tx({ type: "INCOME", personId: "pessoa-a", amountCents: 1000000, date: new Date("2026-11-05T00:00:00Z"), isSalary: true, paymentMethod: null });
+  const sal30 = tx({ type: "INCOME", personId: "pessoa-a", amountCents: 1000000, date: new Date("2026-11-30T00:00:00Z"), isSalary: true, recurrence: "MONTHLY", paymentMethod: null });
+  const diz = tx({ personId: "pessoa-a", amountMode: "PERCENT", percentBp: 1000, percentBase: "PERSON_SALARY", recurrence: "MONTHLY", date: new Date("2026-11-05T00:00:00Z") });
   const recebido = (txId: string, month: string) => ({ id: txId + month, transactionId: txId, month, paid: true, paidAt: null, amountCents: null, skipped: false });
   const dizimo = (states: ReturnType<typeof recebido>[]) =>
     buildOccurrences([sal5, sal30, diz], states, nov, nov + 1, { receivedOnlyThrough: nov }).filter((o) => o.transactionId === diz.id).map((o) => o.amountCents);
-  assert.deepEqual(dizimo([recebido(sal5.id, "2026-11")]), [115000, 150000]); // nov: só o recebido; dez: previsto
-  assert.deepEqual(dizimo([recebido(sal5.id, "2026-11"), recebido(sal30.id, "2026-11")]), [265000, 150000]); // recebeu o do dia 30
-  assert.deepEqual(dizimo([]), [0, 150000]); // nada recebido ainda no mês
+  assert.deepEqual(dizimo([recebido(sal5.id, "2026-11")]), [100000, 100000]); // nov: só o recebido; dez: previsto
+  assert.deepEqual(dizimo([recebido(sal5.id, "2026-11"), recebido(sal30.id, "2026-11")]), [200000, 100000]); // recebeu o do dia 30
+  assert.deepEqual(dizimo([]), [0, 100000]); // nada recebido ainda no mês
 });

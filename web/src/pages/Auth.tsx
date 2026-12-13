@@ -174,7 +174,7 @@ export function Register() {
       return null;
     },
     confirm: (val, all) => (!val ? "Repita a senha" : val !== all.password ? "As senhas não conferem" : null),
-    inviteToken: (val) => (val && !INVITE_RE.test(val) ? "O código tem o formato ABCD-EFGH" : null),
+    inviteToken: (val) => (val && !INVITE_RE.test(val) ? "O código tem o formato ABCD-EFGH-JKLM" : null),
   }), []);
   const v = useFormValidation(f, rules);
   const strength = passwordStrength(f.password);
