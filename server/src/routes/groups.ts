@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { requireGroup, userIdFrom } from "../lib/auth.js";
@@ -16,14 +16,9 @@ function makeToken() {
   return [0, 4, 8].map((i) => chars.slice(i, i + 4).join("")).join("-");
 }
 
-const hashToken = (rawToken: string) =>
-  createHash("sha256").update(rawToken.trim().toUpperCase()).digest("hex");
-
 export async function assertInviteValid(rawToken: string) {
-  const invite = await prisma.invite.findUnique({
-    where: { tokenHash: hashToken(rawToken) },
-    include: { group: { select: { name: true } } },
-  });
+  const token = rawToken.trim().toUpperCase();
+  const invite = await prisma.invite.findUnique({ where: { token }, include: { group: { select: { name: true } } } });
   if (!invite || invite.usedAt || invite.expiresAt < new Date()) {
     throw new HttpError(400, "Convite inválido ou expirado", "INVITE_INVALID");
   }
@@ -94,26 +89,20 @@ export async function groupRoutes(app: FastifyInstance) {
 
     scoped.get("/group/invites", async (req) => {
       if (req.ctx.role !== "OWNER") throw forbidden("Só o dono do grupo pode ver convites");
-      // O código em texto puro não é guardado: a lista mostra só que o convite
-      // existe (token: null). Para compartilhar, gerar um código novo.
-      const invites = await prisma.invite.findMany({
+      return prisma.invite.findMany({
         where: { groupId: req.ctx.groupId, usedAt: null, expiresAt: { gt: new Date() } },
         orderBy: { createdAt: "desc" },
-        select: { id: true, expiresAt: true, createdAt: true },
+        select: { id: true, token: true, expiresAt: true, createdAt: true },
       });
-      return invites.map((i: { id: string; expiresAt: Date; createdAt: Date }) => ({ ...i, token: null }));
     });
 
     scoped.post("/group/invites", async (req) => {
       if (req.ctx.role !== "OWNER") throw forbidden("Só o dono do grupo pode gerar convites");
       const expiresAt = new Date(Date.now() + INVITE_DAYS * 24 * 3600 * 1000);
-      const token = makeToken();
-      const invite = await prisma.invite.create({
-        data: { groupId: req.ctx.groupId, createdById: req.ctx.userId, tokenHash: hashToken(token), expiresAt },
-        select: { id: true, expiresAt: true, createdAt: true },
+      return prisma.invite.create({
+        data: { groupId: req.ctx.groupId, createdById: req.ctx.userId, token: makeToken(), expiresAt },
+        select: { id: true, token: true, expiresAt: true, createdAt: true },
       });
-      // Única vez em que o código em texto puro sai do servidor.
-      return { ...invite, token };
     });
 
     scoped.delete<{ Params: { id: string } }>("/group/invites/:id", async (req) => {
