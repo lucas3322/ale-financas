@@ -176,7 +176,7 @@ function ItemForm({ item, onDone }: { item?: ShoppingItem; onDone: () => void })
       if (!v.trim()) return null;
       try {
         const u = new URL(v.trim());
-        return u.protocol === "http:" || u.protocol === "https:" ? null : "Use um link que comece com http:// ou https://";
+        return u.protocol === "https:" ? null : "Use um link que comece com https://";
       } catch {
         return "Link inválido — cole o endereço completo (https://…)";
       }

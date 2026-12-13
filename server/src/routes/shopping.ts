@@ -4,16 +4,28 @@ import { prisma } from "../lib/db.js";
 import { badRequest, notFound } from "../lib/http.js";
 import { assertRefs } from "../lib/refs.js";
 
+const httpsLink = z
+  .string()
+  .trim()
+  .max(2000)
+  .refine((v) => {
+    try {
+      return new URL(v).protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Use um link https:// válido");
+
 const itemBody = z.object({
-  name: z.string().trim().min(1),
-  estimatedCents: z.number().int().min(0),
+  name: z.string().trim().min(1).max(200),
+  estimatedCents: z.number().int().min(0).max(99_999_999_99),
   paymentMethod: z.enum(["PIX", "BOLETO", "CARD", "DEBIT", "CASH", "TRANSFER"]).default("PIX"),
-  cardId: z.string().nullable().optional(),
+  cardId: z.string().max(100).nullable().optional(),
   installments: z.number().int().min(1).max(48).default(1),
   plannedMonth: z.string().regex(/^\d{4}-\d{2}$/).nullable().optional(),
   priority: z.number().int().min(1).max(3).default(2),
-  notes: z.string().nullable().optional(),
-  link: z.string().nullable().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+  link: httpsLink.nullable().optional().or(z.literal("")),
 });
 
 export async function shoppingRoutes(app: FastifyInstance) {
@@ -51,9 +63,9 @@ export async function shoppingRoutes(app: FastifyInstance) {
     const body = z
       .object({
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-        amountCents: z.number().int().min(1),
-        categoryId: z.string().nullable().optional(),
-        personId: z.string().nullable().optional(),
+        amountCents: z.number().int().min(1).max(99_999_999_99),
+        categoryId: z.string().max(100).nullable().optional(),
+        personId: z.string().max(100).nullable().optional(),
       })
       .parse(req.body);
     const item = await prisma.shoppingItem.findFirst({ where: { id: req.params.id, groupId: req.ctx.groupId } });

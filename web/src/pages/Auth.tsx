@@ -139,7 +139,6 @@ export function Register() {
   const set = <K extends keyof RegisterForm>(k: K, val: RegisterForm[K]) => setF((s) => ({ ...s, [k]: val }));
   const [pending, setPending] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
-  const [emailTaken, setEmailTaken] = useState<string | null>(null);
   const [invite, setInvite] = useState<{ token: string; state: "loading" | "ok" | "error"; text?: string } | null>(null);
 
   // Confere o convite assim que o código está completo.
@@ -180,7 +179,7 @@ export function Register() {
   const v = useFormValidation(f, rules);
   const strength = passwordStrength(f.password);
   const inviteError = v.error("inviteToken") ?? (invite?.state === "error" ? invite.text : undefined);
-  const emailError = v.error("email") ?? (emailTaken && emailTaken === f.email.trim().toLowerCase() ? "Já existe uma conta com esse e-mail" : undefined);
+  const emailError = v.error("email");
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -195,7 +194,7 @@ export function Register() {
       await qc.invalidateQueries({ queryKey: ["me"] });
       nav("/app");
     } catch (err) {
-      if (err instanceof ApiError && err.code === "EMAIL_TAKEN") setEmailTaken(f.email.trim().toLowerCase());
+      if (err instanceof ApiError && err.code === "REGISTER_FAILED") setBanner(err.message);
       else if (!v.applyServerError(err)) setBanner(err instanceof Error ? err.message : "Não foi possível criar a conta");
     } finally {
       setPending(false);
@@ -219,11 +218,6 @@ export function Register() {
           <input className="field" type="email" inputMode="email" autoComplete="email" maxLength={160} {...v.bind("email")}
             aria-invalid={!!emailError || undefined} value={f.email} onChange={(e) => set("email", e.target.value)} placeholder="voce@email.com" />
         </Field>
-        {emailError && emailTaken && (
-          <p className="-mt-2 text-xs text-ink-soft">
-            É você? <Link to={withInvite("/entrar", convite)} className="font-bold text-brand-600 hover:underline">Entre com essa conta</Link>
-          </p>
-        )}
         <Field label="Senha" error={v.error("password")}>
           <PasswordInput autoComplete="new-password" {...v.bind("password")} value={f.password} onChange={(p) => set("password", p)} />
         </Field>

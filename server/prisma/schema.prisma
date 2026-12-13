@@ -71,10 +71,13 @@ model Membership {
   @@unique([userId, groupId])
 }
 
+/// O código do convite é guardado só como hash SHA-256 (igual ao refresh token):
+/// vazamento do banco não entrega convites ativos. O código em texto puro só
+/// aparece na resposta da criação, uma única vez.
 model Invite {
   id          String    @id @default(cuid())
   groupId     String
-  token       String    @unique
+  tokenHash   String    @unique
   createdById String
   expiresAt   DateTime
   usedAt      DateTime?

@@ -30,6 +30,25 @@ await app.register(cookie);
 await app.register(jwt, { secret: JWT_SECRET ?? "dev-secret-troque-em-producao", cookie: { cookieName: ACCESS_COOKIE, signed: false } });
 await app.register(rateLimit, { global: false });
 
+// Headers de segurança em toda resposta (equivalente ao @fastify/helmet, sem dependência nova).
+// CSP pensada p/ o front servido pelo mesmo container + fontes do Google.
+app.addHook("onSend", async (_req, reply, payload) => {
+  reply.headers({
+    "Content-Security-Policy":
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+      "font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; " +
+      "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    ...(process.env.NODE_ENV === "production"
+      ? { "Strict-Transport-Security": "max-age=31536000; includeSubDomains" }
+      : {}),
+  });
+  return payload;
+});
+
 app.setErrorHandler((err, req, reply) => {
   if (err instanceof ZodError) {
     // fields: { campo: "mensagem" } — o front mostra cada erro embaixo do input certo.
