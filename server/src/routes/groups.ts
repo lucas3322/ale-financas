@@ -88,6 +88,7 @@ export async function groupRoutes(app: FastifyInstance) {
     });
 
     scoped.get("/group/invites", async (req) => {
+      if (req.ctx.role !== "OWNER") throw forbidden("Só o dono do grupo pode ver convites");
       return prisma.invite.findMany({
         where: { groupId: req.ctx.groupId, usedAt: null, expiresAt: { gt: new Date() } },
         orderBy: { createdAt: "desc" },
@@ -96,6 +97,7 @@ export async function groupRoutes(app: FastifyInstance) {
     });
 
     scoped.post("/group/invites", async (req) => {
+      if (req.ctx.role !== "OWNER") throw forbidden("Só o dono do grupo pode gerar convites");
       const expiresAt = new Date(Date.now() + INVITE_DAYS * 24 * 3600 * 1000);
       return prisma.invite.create({
         data: { groupId: req.ctx.groupId, createdById: req.ctx.userId, token: makeToken(), expiresAt },
@@ -104,6 +106,7 @@ export async function groupRoutes(app: FastifyInstance) {
     });
 
     scoped.delete<{ Params: { id: string } }>("/group/invites/:id", async (req) => {
+      if (req.ctx.role !== "OWNER") throw forbidden("Só o dono do grupo pode cancelar convites");
       await prisma.invite.deleteMany({ where: { id: req.params.id, groupId: req.ctx.groupId } });
       return { ok: true };
     });
